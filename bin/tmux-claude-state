@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
 # Claude Code hook: records this pane's busy/idle state for tmux-claude-idle-loop.
-[[ -n "${TMUX_PANE:-}" ]] || exit 0
-tmux set -p -t "$TMUX_PANE" @claudeState "$1" 2>/dev/null || true
+if [[ -n "${TMUX_PANE:-}" ]]; then
+  tmux set -p -t "$TMUX_PANE" @claudeState "$1" 2>/dev/null || true
+  exit 0
+fi
+
+# a background job runs under the daemon without TMUX_PANE; its viewer pane is titled "<glyph> <job name>"
+job_name="$(jq -r '.name // empty' "${CLAUDE_JOB_DIR:-/nonexistent}/state.json" 2>/dev/null)"
+[[ -n "$job_name" ]] || exit 0
+tmux list-panes -a -F '#{pane_id} #{pane_title}' 2>/dev/null | while read -r pane title; do
+  [[ "$title" == *" $job_name" ]] && tmux set -p -t "$pane" @claudeState "$1" 2>/dev/null
+done
+exit 0

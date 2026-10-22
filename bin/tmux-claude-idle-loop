@@ -9,16 +9,25 @@ marker_dir="/tmp/tmux-claude-idle"
 mkdir -p "$marker_dir"
 prev_state=""
 
-# hook-reported state (tmux-claude-state) when present, screen scrape for sessions started before the hooks
+working_re='esc to interru|^[^ ]+ [^ ]+… \('
+
+# lines between the last two horizontal rules, i.e. Claude's prompt box
+input_box_text() {
+  tac | awk '/^─/{c++; next} c==1{print} c==2{exit}'
+}
+
+# hook-reported state (tmux-claude-state) corrected by the screen, which alone decides for sessions started before the hooks
 pane_is_working() {
   local state screen_tail
   state="$(tmux show -p -t "$1" -v @claudeState 2>/dev/null || true)"
-  if [[ -n "$state" ]]; then
-    [[ "$state" == busy ]]
-    return
-  fi
   screen_tail="$(tmux capture-pane -t "$1" -p 2>/dev/null | tail -15)"
-  grep -qE 'esc to interru|^[^ ]+ [^ ]+… \(' <<< "$screen_tail"
+  # a spinner always means working, even if a missed hook left the state stale
+  grep -qE "$working_re" <<< "$screen_tail" && return 0
+  [[ "$state" == busy ]] || return 1
+  # Stop never fires on Ctrl+C/Esc: with no spinner, an interrupt line or the prompt restored into the input box means idle
+  grep -q 'What should Claude do instead' <<< "$screen_tail" && return 1
+  input_box_text <<< "$screen_tail" | grep -q '^❯ *[^ ]' && return 1
+  return 0
 }
 
 while sleep 2; do
