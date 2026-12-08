@@ -115,6 +115,7 @@ The tmux prefix is `Ctrl-a`.
 | `Ctrl-a T` | arrange all panes in a grid |
 | `Ctrl-a V` | stack all panes in one column |
 | `Ctrl-a N` | name the current pane |
+| `Ctrl-a v` or `Ctrl-a Ctrl-v` | read the pane's last Claude reply aloud; press again to stop (see [Read aloud](#read-aloud)) |
 | `Ctrl-a r` | reload the config |
 | `Alt+t` / `Alt+r` | next / previous Ghostty theme |
 
@@ -169,6 +170,17 @@ claude-fleet <session-name> <worktree-path> [<worktree-path> ...]
 
 Creates a tmux session with one window per worktree. Each window is named after the worktree's directory and already runs `claude` in it. Run it again with the same session name to jump back into the session instead of creating a new one.
 
+## Read aloud
+
+`Ctrl-a v` reads the last Claude reply in the current pane aloud, with code blocks and markdown left out. Press it again to stop. It uses [Piper](https://github.com/OHF-Voice/piper1-gpl), a local neural voice, and needs the Stop hook from install step 5:
+
+```
+uv tool install piper-tts
+~/.local/share/uv/tools/piper-tts/bin/python -m piper.download_voices --data-dir ~/.local/share/piper-voices en_GB-alba-medium
+```
+
+To use another voice, download it the same way and point to its `.onnx` file in `tmux.conf` with `set-environment -g CLAUDE_SPEAK_VOICE <path>`. The samples are at [rhasspy.github.io/piper-samples](https://rhasspy.github.io/piper-samples/).
+
 ## Customizing
 
 - **Ghostty:** put machine-specific settings in `~/.config/ghostty/local`. They override `ghostty.config`, and the repo never sees them. `Alt+t`/`Alt+r` write the chosen theme there too.
@@ -194,6 +206,7 @@ The rest of this file is for anyone who wants to change the scripts.
 - `bin/tmux-window-merge`: move all panes of a dragged window into the window it is dropped on
 - `bin/tmux-claude-state`, `bin/tmux-claude-idle-loop`: idle detection and highlighting
 - `bin/tmux-continuum-loop`: runs tmux-continuum's save check on its own timer
+- `bin/claude-speak-save`, `bin/claude-speak`: save each pane's last reply from the Stop hook, read it aloud with Piper
 - `bin/tmux-resurrect-save-panenames`, `bin/tmux-resurrect-restore-panenames`: keep pane names through a restore
 - `bin/claude-fleet`, `bin/ghostty-theme-cycle`: the two commands described above
 

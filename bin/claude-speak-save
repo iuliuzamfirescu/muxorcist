@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Claude Code Stop hook: saves this pane's last reply so claude-speak can read it aloud.
+[[ -n "${TMUX_PANE:-}" ]] || exit 0
+dir="${XDG_RUNTIME_DIR:-/tmp}/claude-speak"
+mkdir -p "$dir"
+jq -r '.last_assistant_message // empty' > "$dir/${TMUX_PANE#%}.txt"

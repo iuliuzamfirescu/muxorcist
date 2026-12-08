@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Reads the last Claude reply in a tmux pane aloud with Piper. Running it again while it speaks stops it.
+# Usage: claude-speak <pane_id>   (bound to prefix v)
+voice="${CLAUDE_SPEAK_VOICE:-$HOME/.local/share/piper-voices/en_GB-alba-medium.onnx}"
+dir="${XDG_RUNTIME_DIR:-/tmp}/claude-speak"
+pidfile="$dir/playing.pid"
+
+if [[ "$1" == --play ]]; then
+  sed -E '/^ *```/,/^ *```/d; /^\|?[ :|-]+\|?$/d; s/\[([^]]*)\]\([^)]*\)/\1/g; s#https?://[^ )]+#link#g;
+          s/^ *#+ +//; s/^ *> ?//; s/^ *[-*] +//; s/[*`]//g; s/_/ /g; s/^ *\| *| *\| *$//g; s/ *\| */, /g' "$2" \
+    | piper -m "$voice" --output-raw 2>/dev/null \
+    | aplay -q -t raw -f S16_LE -c 1 -r "$(jq -r .audio.sample_rate "$voice.json")"
+  rm -f "$pidfile"
+  exit 0
+fi
+
+mkdir -p "$dir"
+if [[ -f "$pidfile" ]] && kill -- -"$(<"$pidfile")" 2>/dev/null; then
+  rm -f "$pidfile"
+  tmux display-message "Stopped reading"
+  exit 0
+fi
+
+reply="$dir/${1#%}.txt"
+if [[ ! -s "$reply" ]]; then
+  tmux display-message "No Claude reply saved for this pane yet"
+  exit 0
+fi
+setsid "$0" --play "$reply" </dev/null >/dev/null 2>&1 &
+echo $! > "$pidfile"
+tmux display-message "Reading last reply (prefix v to stop)"
