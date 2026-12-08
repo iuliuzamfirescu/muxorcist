@@ -8,7 +8,7 @@ Every Claude session gets its own pane or window. Tab bars at the top show every
 
 ## What you get
 
-- **Clickable tab bars.** Windows are listed on the top row, and the panes of the current window are listed under them. Click a tab to switch to it, double-click to rename it, right-click or middle-click to close it, and drag it to reorder. Drag a window onto another window to combine them.
+- **Clickable tab bars.** Windows are listed on the top row, and the panes of the current window are listed under them. Click a tab to switch to it, double-click to rename it, right-click it for a menu, middle-click to close it, and drag it to reorder. Drag a window onto another window to combine them.
 - **Drag panes around.** Grab a pane by its title, or by its tab, and drop it to swap it with another pane, move it into another window, or turn it into a window of its own.
 - **Idle highlighting.** Tabs, borders and pane backgrounds change color when a Claude session finishes and waits for you.
 - **Claude in one keystroke.** Split shortcuts open a new pane that already runs `claude`.
