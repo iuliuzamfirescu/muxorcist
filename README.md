@@ -12,7 +12,7 @@ Every Claude session gets its own pane or window. Tab bars at the top show every
 - **Drag panes around.** Grab a pane by its title, or by its tab, and drop it to swap it with another pane, move it into another window, or turn it into a window of its own.
 - **Idle highlighting.** Tabs, borders and pane backgrounds change color when a Claude session finishes and waits for you.
 - **Claude in one keystroke.** Split shortcuts open a new pane that already runs `claude`.
-- **Sessions that survive.** Closing the terminal or rebooting brings back your windows, panes, pane names and running `claude` sessions.
+- **Sessions that survive.** Closing the terminal or rebooting brings back your windows, panes, pane names and each pane's `claude` conversation, ready to continue.
 - **`claude-fleet`.** Opens one window per git worktree, each one already running `claude`.
 - **Theme cycling.** `Alt+t` and `Alt+r` step through Ghostty's themes.
 
@@ -208,6 +208,7 @@ The rest of this file is for anyone who wants to change the scripts.
 - `bin/tmux-continuum-loop`: runs tmux-continuum's save check on its own timer
 - `bin/claude-speak-save`, `bin/claude-speak`: save each pane's last reply from the Stop hook, read it aloud with Piper
 - `bin/tmux-resurrect-save-panenames`, `bin/tmux-resurrect-restore-panenames`: keep pane names through a restore
+- `bin/tmux-resurrect-save-claude`, `bin/tmux-resurrect-restore-claude`: resume each pane's Claude conversation after a restore
 - `bin/claude-fleet`, `bin/ghostty-theme-cycle`: the two commands described above
 
 ### Why two custom tab bars
@@ -248,7 +249,7 @@ The loop sets a `@paneIdle` option on each idle pane, which the border and backg
 ### Notes
 
 - Claude Code sets its own pane title through a terminal escape sequence, which overwrites any title tmux sets. Pane names are therefore stored in a separate `@paneName` option.
-- `@resurrect-processes 'claude'` makes tmux-resurrect start `claude` again, not just a shell, in panes that had it running. The two `tmux-resurrect-*-panenames` scripts carry pane names through a restore, since resurrect's save format only stores tmux's own pane title.
+- Claude panes come back as the same conversation. On every save, `tmux-resurrect-save-claude` maps each pane's position to its Claude session id (Claude registers live sessions in `~/.claude/sessions/<pid>.json` with their tmux pane), and on restore `tmux-resurrect-restore-claude` respawns those panes as `claude --resume <id>`. It uses `respawn-pane -k`, because the first pane already runs the fresh `claude` that Ghostty's `new-session` started, and resurrect leaves existing panes alone. The two `tmux-resurrect-*-panenames` scripts carry pane names through a restore, since resurrect's save format only stores tmux's own pane title.
 - `message-style` and `message-command-style` set an explicit `fill=` color, so rename and close prompts cover the whole bar row instead of only their text.
 - tmux-continuum's save script takes about 300 ms just to check whether a save is due. `bin/tmux-continuum-loop` runs it on its own 60 second timer instead of on every status redraw, which would add that delay to every click. It expects TPM's default plugin path, `~/.tmux/plugins`.
 - Clicking inside a pane forces an immediate status refresh. Without it, the bar's highlight would wait for the next `status-interval` tick, up to 5 seconds.

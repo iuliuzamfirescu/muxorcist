@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# tmux-resurrect post-restore hook: respawns each saved pane as `claude --resume <id>` (DRY_RUN=1 only prints).
+set -euo pipefail
+
+file="$HOME/.local/share/tmux/resurrect/claude-sessions.txt"
+[[ -f "$file" ]] || exit 0
+
+while IFS=$'\t' read -r target id cwd; do
+  [[ -n "$target" && -n "$id" ]] || continue
+  if [[ -n "${DRY_RUN:-}" ]]; then
+    echo "$target: (in $cwd) claude --resume $id"
+  else
+    tmux respawn-pane -k -t "$target" -c "$cwd" "claude --resume $id" 2>/dev/null || true
+  fi
+done < "$file"

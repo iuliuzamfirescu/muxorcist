@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# tmux-resurrect post-save hook: maps pane position to the Claude session id from ~/.claude/sessions/<pid>.json.
+set -euo pipefail
+
+out="$HOME/.local/share/tmux/resurrect/claude-sessions.txt"
+tmp="$out.tmp"
+mkdir -p "$(dirname "$out")"
+: > "$tmp"
+
+for f in "$HOME"/.claude/sessions/*.json; do
+  [[ -f "$f" ]] || continue
+  IFS=$'\t' read -r pid pane id cwd < <(jq -r '[.pid, (.tmux // "" | sub(".*\\."; "")), .sessionId, .cwd] | @tsv' "$f") || continue
+  [[ -n "$pane" ]] && kill -0 "$pid" 2>/dev/null || continue
+  target=$(tmux display -p -t "$pane" '#{session_name}:#{window_index}.#{pane_index}' 2>/dev/null) || continue
+  printf '%s\t%s\t%s\n' "$target" "$id" "$cwd" >> "$tmp"
+done
+
+# keep the last good list when nothing registered yet, e.g. right after a restore
+if [[ -s "$tmp" ]]; then mv "$tmp" "$out"; else rm -f "$tmp"; fi
